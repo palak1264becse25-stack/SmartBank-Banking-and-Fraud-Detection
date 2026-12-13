@@ -28,6 +28,7 @@ public class SmartBankWebServer {
     private final int port;
     private final UserAuthentication auth;
     private final BankingService banking;
+    private final JointAccountService jointAccounts;
     private final Map<String, Integer> sessions = new ConcurrentHashMap<>();
     private final SecureRandom tokenRandom = new SecureRandom();
     private HttpServer server;
@@ -36,6 +37,7 @@ public class SmartBankWebServer {
         this.port = port;
         this.auth = new UserAuthentication();
         this.banking = new BankingService();
+        this.jointAccounts = new JointAccountService();
         this.auth.ensureDemoUsers();
     }
 
@@ -150,6 +152,54 @@ public class SmartBankWebServer {
                                 JsonUtil.str(body, "confirmPassword")
                         );
                         sendJson(ex, 200, Map.of("message", "Password updated successfully."));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts" -> {
+                    if (method.equals("GET")) {
+                        sendJson(ex, 200, jointAccounts.dashboard(user));
+                    } else if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        sendJson(ex, 201, jointAccounts.createJointAccount(user,
+                                JsonUtil.str(body, "inviteeEmail"), JsonUtil.str(body, "accountType"),
+                                JsonUtil.str(body, "operatingInstruction"), JsonUtil.num(body, "initialDeposit", 0.0)));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts/invitations" -> {
+                    if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        sendJson(ex, 201, jointAccounts.inviteReplacementHolder(user,
+                                JsonUtil.str(body, "accountNumber"), JsonUtil.str(body, "inviteeEmail")));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts/invitations/respond" -> {
+                    if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        sendJson(ex, 200, jointAccounts.respondInvitation(user,
+                                (long) JsonUtil.num(body, "requestId", -1), JsonUtil.str(body, "decision")));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts/transactions" -> {
+                    if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        sendJson(ex, 200, jointAccounts.submitTransaction(user,
+                                JsonUtil.str(body, "accountNumber"), JsonUtil.str(body, "type"),
+                                JsonUtil.str(body, "recipientAccount"), JsonUtil.num(body, "amount", -1),
+                                JsonUtil.str(body, "description")));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts/transactions/decision" -> {
+                    if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        sendJson(ex, 200, jointAccounts.decideTransaction(user,
+                                JsonUtil.str(body, "requestId"), JsonUtil.str(body, "decision"), JsonUtil.str(body, "comments")));
+                    } else sendMethodNotAllowed(ex);
+                }
+                case "/api/joint-accounts/holders/remove" -> {
+                    if (method.equals("POST")) {
+                        Map<String,Object> body = readJsonBody(ex);
+                        jointAccounts.removeHolder(user, JsonUtil.str(body, "accountNumber"),
+                                (int) JsonUtil.num(body, "holderUserId", -1));
+                        sendJson(ex, 200, Map.of("message", "Holder access removed."));
                     } else sendMethodNotAllowed(ex);
                 }
                 case "/api/accounts" -> {

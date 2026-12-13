@@ -143,6 +143,10 @@
           <button class="nav-item" data-view="accounts" type="button">
             <span class="nav-icon">⇄</span> Accounts &amp; Payments
           </button>
+          <button class="nav-item" data-view="joint" type="button">
+            <span class="nav-icon">♧</span> Joint Accounts
+            <span id="nav-joint-badge" class="nav-badge hidden">0</span>
+          </button>
           <button class="nav-item" data-view="transactions" type="button">
             <span class="nav-icon">☰</span> Transactions
           </button>
@@ -583,7 +587,44 @@
           </div>
         </section>
 
-        <!-- SETTINGS VIEW -->
+
+        <!-- JOINT ACCOUNTS VIEW -->
+        <section id="view-joint" class="view hidden">
+          <div class="card joint-intro-card">
+            <div><h3>Joint Banking Workspace</h3><p class="muted small">Manage two-holder accounts, invitations, approvals and shared activity.</p></div>
+            <button id="joint-refresh-btn" class="btn btn-outline btn-sm" type="button">↻ Refresh Joint Data</button>
+          </div>
+          <div class="two-col-grid joint-top-grid">
+            <div class="card">
+              <div class="card-header"><div><h3>Open a Joint Account</h3><p class="muted small">Invite an existing SmartBank customer as the second holder.</p></div></div>
+              <form id="joint-create-form" class="form-grid">
+                <label class="field span-full"><span>Second holder's registered email</span><input id="joint-invite-email" type="email" required placeholder="partner@example.com"></label>
+                <label class="field"><span>Account type</span><select id="joint-account-type"><option>Savings</option><option>Checking</option><option>Current</option><option>Fixed Deposit</option></select></label>
+                <label class="field"><span>Opening deposit (₹)</span><input id="joint-opening-deposit" type="number" min="0" step="0.01" value="0"></label>
+                <label class="field span-full"><span>Operating mandate</span><select id="joint-mandate"><option value="EITHER_OR_SURVIVOR">Either or Survivor — either active holder may transact</option><option value="JOINTLY">Jointly — both holders must approve debits/transfers</option></select></label>
+                <div class="span-full"><button class="btn btn-primary" type="submit">Create Joint Account &amp; Send Invitation</button></div>
+              </form>
+            </div>
+            <div class="card"><div class="card-header"><div><h3>Incoming Invitations</h3><p class="muted small">Review requests to become a joint holder.</p></div></div><div id="joint-invitations" class="joint-list"></div></div>
+          </div>
+          <div class="card"><div class="card-header"><div><h3>Your Joint Accounts</h3><p class="muted small">Active accounts and holder permissions.</p></div></div><div id="joint-account-list" class="joint-account-grid"></div></div>
+          <div class="two-col-grid">
+            <div class="card"><div class="card-header"><div><h3>Shared Transaction Request</h3><p class="muted small">Under the Jointly mandate, the other holder must approve before execution.</p></div></div>
+              <form id="joint-transaction-form" class="form-grid">
+                <label class="field span-full"><span>Joint account</span><select id="joint-tx-account" required><option value="">Select joint account</option></select></label>
+                <label class="field"><span>Operation</span><select id="joint-tx-type"><option value="DEPOSIT">Deposit</option><option value="WITHDRAWAL">Withdrawal</option><option value="TRANSFER">Transfer</option></select></label>
+                <label class="field"><span>Amount (₹)</span><input id="joint-tx-amount" type="number" min="0.01" step="0.01" required></label>
+                <label id="joint-recipient-wrap" class="field span-full hidden"><span>Recipient account number</span><input id="joint-tx-recipient" type="text"></label>
+                <label class="field span-full"><span>Description</span><input id="joint-tx-description" maxlength="255" placeholder="Purpose of transaction"></label>
+                <div class="span-full"><button class="btn btn-primary" type="submit">Submit Transaction</button></div>
+              </form>
+            </div>
+            <div class="card"><div class="card-header"><div><h3>Awaiting Your Approval</h3><p class="muted small">Requests initiated by the other holder.</p></div></div><div id="joint-approvals" class="joint-list"></div></div>
+          </div>
+          <div class="card"><div class="card-header"><div><h3>Joint Account Activity</h3><p class="muted small">Recent account, invitation and approval events.</p></div></div><div id="joint-activity" class="joint-list"></div></div>
+        </section>
+
+                <!-- SETTINGS VIEW -->
         <section id="view-settings" class="view hidden">
           <div class="two-col-grid">
             <div class="card">

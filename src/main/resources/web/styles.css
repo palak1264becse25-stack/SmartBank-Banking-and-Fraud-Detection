@@ -450,3 +450,245 @@ body {
   .content-wrap { padding: 18px 16px 40px; }
   .topbar { padding: 14px 16px; }
 }
+
+
+/* Joint banking workspace */
+.joint-intro-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.joint-top-grid{margin-bottom:18px}
+.joint-list{display:grid;gap:12px}
+.joint-account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.joint-item,.joint-account-card{border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:14px;background:var(--surface-2,#fafbfc)}
+.joint-account-card h4{margin:0 0 8px}.joint-meta{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0}
+.joint-pill{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#edf2ff;color:#334b88}
+.joint-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.joint-actions .btn{padding:7px 11px}
+.joint-empty{padding:16px;color:var(--muted,#6b7280);font-size:13px;text-align:center;border:1px dashed var(--border,#ddd);border-radius:12px}
+.joint-holder{font-size:13px;padding:6px 0;border-top:1px solid var(--border,#e5e7eb)}
+@media(max-width:760px){.joint-intro-card{align-items:flex-start;flex-direction:column}}
+
+/* =========================================================
+   Joint Accounts — refined workspace styling
+   Scoped to #view-joint to avoid changing other screens.
+   ========================================================= */
+#view-joint {
+  --joint-ink: #172033;
+  --joint-muted: #68758b;
+  --joint-line: #e5eaf2;
+  --joint-blue: #285ee8;
+  --joint-blue-soft: #eef4ff;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--joint-ink);
+}
+
+#view-joint > .card,
+#view-joint .two-col-grid > .card {
+  min-width: 0;
+  border: 1px solid var(--joint-line);
+  border-radius: 18px;
+  background: #fff;
+  padding: 22px;
+  box-shadow: 0 8px 28px rgba(25, 42, 76, .045);
+}
+
+#view-joint .joint-intro-card {
+  margin: 0;
+  padding: 26px 28px;
+  background: linear-gradient(115deg, #fff 0%, #f8faff 100%);
+  border-color: #e3eaf8;
+}
+
+#view-joint .joint-intro-card h3 {
+  margin: 0 0 5px;
+  font-size: 1.22rem;
+  letter-spacing: -.025em;
+}
+#view-joint .joint-intro-card p { margin: 0; color: var(--joint-muted); }
+#view-joint .joint-intro-card .btn { flex-shrink: 0; }
+
+#view-joint .joint-top-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr);
+  gap: 18px;
+  margin: 0;
+}
+
+#view-joint .card-header {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+#view-joint .card-header h3 {
+  color: var(--joint-ink);
+  font-size: 1.02rem;
+  letter-spacing: -.015em;
+}
+#view-joint .card-header p {
+  margin-top: 4px;
+  color: var(--joint-muted);
+  line-height: 1.5;
+}
+
+/* Form fields: the original markup uses .form-grid and .field. */
+#view-joint .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 16px;
+  align-items: end;
+}
+#view-joint .field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: #354158;
+  font-size: .82rem;
+  font-weight: 650;
+}
+#view-joint .field > span { line-height: 1.35; }
+#view-joint .field input,
+#view-joint .field select,
+#view-joint input,
+#view-joint select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #dce3ee;
+  border-radius: 10px;
+  background: #fbfcff;
+  color: #182338;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 500;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+#view-joint .field input::placeholder,
+#view-joint input::placeholder { color: #9aa5b6; }
+#view-joint .field input:focus,
+#view-joint .field select:focus,
+#view-joint input:focus,
+#view-joint select:focus {
+  outline: none;
+  border-color: #7da2ff;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(40, 94, 232, .11);
+}
+#view-joint .field.span-full { grid-column: 1 / -1; }
+#view-joint .form-grid > .span-full { grid-column: 1 / -1; }
+#view-joint .form-grid > div.span-full { padding-top: 2px; }
+#view-joint #joint-create-form .btn,
+#view-joint #joint-transaction-form .btn { min-height: 44px; }
+
+#view-joint .joint-top-grid > .card { height: 100%; }
+#view-joint #joint-invitations,
+#view-joint #joint-approvals,
+#view-joint #joint-activity { min-width: 0; }
+
+#view-joint .joint-list { gap: 10px; }
+#view-joint .joint-item,
+#view-joint .joint-account-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff 0%, #fbfcff 100%);
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+#view-joint .joint-account-card:hover,
+#view-joint .joint-item:hover {
+  border-color: #cbd9f7;
+  box-shadow: 0 8px 22px rgba(31, 61, 115, .06);
+  transform: translateY(-1px);
+}
+#view-joint .joint-account-card h4 {
+  margin: 0 0 8px;
+  color: #1b2940;
+  font-size: 1rem;
+  letter-spacing: -.015em;
+}
+#view-joint .joint-account-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+#view-joint .joint-meta {
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+  color: var(--joint-muted);
+  font-size: .82rem;
+}
+#view-joint .joint-pill {
+  padding: 5px 9px;
+  border: 1px solid #dce7ff;
+  border-radius: 999px;
+  background: var(--joint-blue-soft);
+  color: #34569c;
+  font-size: .69rem;
+  font-weight: 750;
+  letter-spacing: .025em;
+}
+#view-joint .joint-holder {
+  padding: 9px 0;
+  border-top: 1px solid #edf0f5;
+  color: #4d5a70;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+#view-joint .joint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+#view-joint .joint-actions .btn {
+  min-height: 36px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: .8rem;
+}
+#view-joint .joint-empty {
+  padding: 22px 16px;
+  border: 1px dashed #d9e1ed;
+  border-radius: 12px;
+  background: #fbfcfe;
+  color: #7b8799;
+  font-size: .84rem;
+}
+
+#view-joint .btn {
+  border-radius: 10px;
+  font-weight: 650;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+#view-joint .btn-primary {
+  background: linear-gradient(135deg, #3269ed, #2457d6);
+  box-shadow: 0 4px 10px rgba(37, 89, 216, .16);
+}
+#view-joint .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #285ee3, #1e4fc5);
+  box-shadow: 0 6px 15px rgba(37, 89, 216, .22);
+  transform: translateY(-1px);
+}
+#view-joint .btn-outline {
+  border-color: #dfe5ee;
+  background: #fff;
+}
+#view-joint .btn-outline:hover:not(:disabled) {
+  border-color: #c6d5f3;
+  background: #f7f9ff;
+}
+#view-joint .mono { overflow-wrap: anywhere; }
+
+@media (max-width: 1100px) {
+  #view-joint .joint-top-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  #view-joint { gap: 14px; }
+  #view-joint > .card,
+  #view-joint .two-col-grid > .card { padding: 17px; border-radius: 15px; }
+  #view-joint .joint-intro-card { padding: 19px; }
+  #view-joint .joint-intro-card .btn { width: 100%; }
+  #view-joint .form-grid,
+  #view-joint .joint-account-grid { grid-template-columns: 1fr; }
+  #view-joint .field.span-full,
+  #view-joint .form-grid > .span-full { grid-column: auto; }
+}

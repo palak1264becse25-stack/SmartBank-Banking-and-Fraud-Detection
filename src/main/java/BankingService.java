@@ -68,8 +68,7 @@ public class BankingService {
                a.balance, a.interest_rate, a.status, a.created_at,
                a.operating_instruction
         FROM accounts a
-        WHERE a.user_id = ?
-           OR EXISTS (
+        WHERE EXISTS (
                SELECT 1
                FROM account_holders ah
                WHERE ah.account_number = a.account_number
@@ -85,7 +84,6 @@ public class BankingService {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, userId);
-            ps.setInt(2, userId);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -212,6 +210,7 @@ public class BankingService {
             conn.setAutoCommit(false);
             try {
                 AccountRow acc = lockAccount(conn, accNum);
+                assertDirectOperationAllowed(conn, user.getUserId(), accNum);
                 if (!"ACTIVE".equalsIgnoreCase(acc.status)) {
                     throw new IllegalStateException("Account " + accNum + " is " + acc.status + " and cannot accept deposits.");
                 }
@@ -251,6 +250,7 @@ public class BankingService {
             conn.setAutoCommit(false);
             try {
                 AccountRow acc = lockAccount(conn, accNum);
+                assertDirectOperationAllowed(conn, user.getUserId(), accNum);
                 if (!"ACTIVE".equalsIgnoreCase(acc.status)) {
                     throw new IllegalStateException("Account " + accNum + " is " + acc.status + " and cannot process withdrawals.");
                 }
@@ -314,6 +314,7 @@ public class BankingService {
                     recipient = lockAccount(conn, recipientAcc);
                     sender = lockAccount(conn, senderAcc);
                 }
+                assertDirectOperationAllowed(conn, user.getUserId(), senderAcc);
 
                 if (!"ACTIVE".equalsIgnoreCase(sender.status)) {
                     throw new IllegalStateException("Sender account " + senderAcc + " is " + sender.status + ".");
@@ -644,6 +645,7 @@ public class BankingService {
             try {
                 GoalRow goal = lockGoal(conn, user.getUserId(), goalId);
                 AccountRow acc = lockAccount(conn, goal.accountNumber);
+                assertDirectOperationAllowed(conn, user.getUserId(), goal.accountNumber);
                 if (!"ACTIVE".equalsIgnoreCase(acc.status)) {
                     throw new IllegalStateException("Linked account " + goal.accountNumber + " is " + acc.status + ".");
                 }
@@ -683,6 +685,8 @@ public class BankingService {
             conn.setAutoCommit(false);
             try {
                 GoalRow goal = lockGoal(conn, user.getUserId(), goalId);
+                lockAccount(conn, goal.accountNumber);
+                assertDirectOperationAllowed(conn, user.getUserId(), goal.accountNumber);
                 if (goal.currentAmount < cleanAmount) {
                     throw new IllegalArgumentException("Goal balance is insufficient for that withdrawal.");
                 }
@@ -718,6 +722,8 @@ public class BankingService {
             conn.setAutoCommit(false);
             try {
                 GoalRow goal = lockGoal(conn, user.getUserId(), goalId);
+                lockAccount(conn, goal.accountNumber);
+                assertDirectOperationAllowed(conn, user.getUserId(), goal.accountNumber);
                 if (goal.currentAmount > 0) {
                     try (PreparedStatement ps = conn.prepareStatement("UPDATE accounts SET balance = balance + ? WHERE account_number = ?")) {
                         ps.setDouble(1, goal.currentAmount);
@@ -1027,7 +1033,7 @@ public class BankingService {
 
     private Map<String, Object> getOwnedAccount(User user, String accountNumber) throws SQLException {
         String target = resolveOwnedAccountNumber(user, accountNumber);
-        String sql = "SELECT account_number, account_holder_name, account_type, balance, interest_rate, status, created_at "
+        String sql = "SELECT account_number, account_holder_name, account_type, balance, interest_rate, status, created_at, operating_instruction "
                 + "FROM accounts WHERE account_number = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -1051,6 +1057,23 @@ public class BankingService {
             }
         }
         throw new IllegalArgumentException("Savings goal not found.");
+    }
+
+    private void assertDirectOperationAllowed(Connection conn, int userId, String accountNumber) throws SQLException {
+        String sql = "SELECT a.operating_instruction FROM accounts a JOIN account_holders h " +
+                "ON h.account_number=a.account_number WHERE a.account_number=? AND h.user_id=? " +
+                "AND h.holder_status='ACTIVE' FOR UPDATE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, accountNumber);
+            ps.setInt(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SecurityException("Access denied: you are not an active holder of this account.");
+                String mandate = rs.getString(1);
+                if ("JOINTLY".equalsIgnoreCase(mandate)) {
+                    throw new IllegalStateException("This account uses the JOINTLY mandate. Submit the transaction from the Joint Accounts workspace for the other holder's approval.");
+                }
+            }
+        }
     }
 
     private AccountRow lockAccount(Connection conn, String accountNumber) throws SQLException {
@@ -1132,6 +1155,7 @@ public class BankingService {
         m.put("balance", rs.getDouble("balance"));
         m.put("interestRate", rs.getDouble("interest_rate"));
         m.put("status", rs.getString("status"));
+        try { m.put("operatingInstruction", rs.getString("operating_instruction")); } catch (SQLException ignored) { m.put("operatingInstruction", "EITHER_OR_SURVIVOR"); }
         Timestamp ts = rs.getTimestamp("created_at");
         m.put("createdAt", ts != null ? ts.toLocalDateTime().format(TS_FMT) : "");
         return m;

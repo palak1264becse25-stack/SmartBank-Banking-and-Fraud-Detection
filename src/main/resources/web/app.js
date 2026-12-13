@@ -13,7 +13,8 @@ const state = {
   quickOp: 'deposit',
   fraudFilter: 'ALL',
   showAccountNumber: false,
-  selectedAccount: ''
+  selectedAccount: '',
+  jointDashboard: null
 };
 
 // -----------------------------------------------------------------
@@ -693,6 +694,34 @@ window.submitFraudReview = async function(alertId, action) {
 };
 
 // -----------------------------------------------------------------
+// Joint Accounts
+// -----------------------------------------------------------------
+async function loadJointDashboard() {
+  try {
+    const data = await api('/api/joint-accounts');
+    state.jointDashboard = data;
+    renderJointDashboard();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function renderJointDashboard() {
+  const data = state.jointDashboard || {accounts:[], invitations:[], pendingApprovals:[], activity:[]};
+  const empty = text => `<div class="joint-empty">${escapeHtml(text)}</div>`;
+  const invitations = document.getElementById('joint-invitations');
+  invitations.innerHTML = (data.invitations || []).map(i => `<div class="joint-item"><strong>${escapeHtml(i.inviterName)}</strong><div class="muted small">${escapeHtml(i.inviterEmail)} invited you to account ${escapeHtml(i.accountNumber)}</div><div class="joint-meta"><span class="joint-pill">${escapeHtml(i.operatingInstruction.replaceAll('_',' '))}</span></div><div class="joint-actions"><button class="btn btn-primary btn-sm" data-invite-action="ACCEPTED" data-request-id="${i.requestId}">Accept</button><button class="btn btn-outline btn-sm" data-invite-action="REJECTED" data-request-id="${i.requestId}">Reject</button></div></div>`).join('') || empty('No pending invitations.');
+  const accounts = data.accounts || [];
+  document.getElementById('joint-account-list').innerHTML = accounts.map(a => `<article class="joint-account-card"><h4>${escapeHtml(a.accountType)} Joint Account</h4><div class="muted small">${escapeHtml(a.accountNumber)} · ${escapeHtml(a.status)}</div><div class="kpi-value mono">${formatINR(a.balance)}</div><div class="joint-meta"><span class="joint-pill">${escapeHtml(a.operatingInstruction.replaceAll('_',' '))}</span></div><div class="muted small">Account holders</div>${(a.holders||[]).map(h=>`<div class="joint-holder"><strong>${escapeHtml(h.fullName)}</strong> · ${escapeHtml(h.role)} · ${escapeHtml(h.status)}${h.role==='JOINT'&&h.status==='ACTIVE'&&Number(a.holders.filter(x=>x.status==='ACTIVE').length)===2&&(a.holders||[]).some(x=>x.userId===state.user.userId&&x.role==='PRIMARY'&&x.status==='ACTIVE')?` <button class="btn btn-outline btn-sm" data-remove-holder="${h.userId}" data-account-number="${escapeHtml(a.accountNumber)}" type="button">Remove holder</button>`:''}</div>`).join('')}${(a.holders||[]).filter(h=>h.status==='ACTIVE').length===1&&(a.holders||[]).some(h=>h.userId===state.user.userId&&h.role==='PRIMARY')?`<div class="joint-actions"><button class="btn btn-outline btn-sm" data-invite-holder="${escapeHtml(a.accountNumber)}" type="button">Invite replacement holder</button></div>`:''}</article>`).join('') || empty('No joint accounts yet. Create one by inviting another registered SmartBank user.');
+  const select = document.getElementById('joint-tx-account');
+  const old = select.value;
+  select.innerHTML = `<option value="">Select joint account</option>` + accounts.map(a=>`<option value="${escapeHtml(a.accountNumber)}">${escapeHtml(a.accountNumber)} · ${escapeHtml(a.operatingInstruction.replaceAll('_',' '))}</option>`).join('');
+  if (accounts.some(a=>a.accountNumber===old)) select.value=old;
+  document.getElementById('joint-approvals').innerHTML = (data.pendingApprovals||[]).map(q=>`<div class="joint-item"><strong>${escapeHtml(q.type)} · ${formatINR(q.amount)}</strong><div class="muted small">${escapeHtml(q.initiatorName)} requested on ${escapeHtml(q.accountNumber)}</div><p class="small">${escapeHtml(q.description||'No description')}</p><div class="joint-actions"><button class="btn btn-primary btn-sm" data-tx-decision="APPROVED" data-request-id="${escapeHtml(q.requestId)}">Approve</button><button class="btn btn-outline btn-sm" data-tx-decision="REJECTED" data-request-id="${escapeHtml(q.requestId)}">Reject</button></div></div>`).join('') || empty('No transactions are waiting for your approval.');
+  document.getElementById('joint-activity').innerHTML = (data.activity||[]).map(a=>`<div class="joint-item"><strong>${escapeHtml(a.action.replaceAll('_',' '))}</strong><div class="muted small">${escapeHtml(a.actor)} · ${escapeHtml(a.accountNumber)} · ${escapeHtml(a.createdAt)}</div><div class="small">${escapeHtml(a.details||'')}</div></div>`).join('') || empty('No joint-account activity recorded yet.');
+  const badge=document.getElementById('nav-joint-badge'); const count=(data.invitations||[]).length+(data.pendingApprovals||[]).length;
+  badge.textContent=count; badge.classList.toggle('hidden',count===0);
+}
+
+// -----------------------------------------------------------------
 // Navigation
 // -----------------------------------------------------------------
 
@@ -702,6 +731,7 @@ const VIEW_META = {
   transactions: ['Transactions', 'Filterable audit ledger & CSV statements'],
   goals: ['Goals & Payees', 'Savings pots & verified beneficiaries'],
   fraud: ['Fraud Shield', 'Persistent alert queue, rule thresholds & simulator'],
+  joint: ['Joint Accounts', 'Two-holder banking, invitations and shared approvals'],
   settings: ['Profile & Security', 'Update customer profile & account password']
 };
 
@@ -717,6 +747,7 @@ function switchView(viewName) {
   document.getElementById('page-title').textContent = title;
   document.getElementById('page-subtitle').textContent = sub;
   document.getElementById('sidebar').classList.remove('open');
+  if (viewName === 'joint') loadJointDashboard();
 }
 
 // -----------------------------------------------------------------
@@ -801,6 +832,49 @@ function initEvents() {
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.onclick = () => switchView(btn.dataset.view);
   });
+  document.getElementById('joint-refresh-btn').onclick = loadJointDashboard;
+  document.getElementById('joint-tx-type').onchange = e => document.getElementById('joint-recipient-wrap').classList.toggle('hidden', e.target.value !== 'TRANSFER');
+  document.getElementById('joint-create-form').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const result = await api('/api/joint-accounts', {method:'POST', body:JSON.stringify({
+        inviteeEmail:document.getElementById('joint-invite-email').value.trim(),
+        accountType:document.getElementById('joint-account-type').value,
+        operatingInstruction:document.getElementById('joint-mandate').value,
+        initialDeposit:Number(document.getElementById('joint-opening-deposit').value||0)
+      })});
+      toast(result.message); e.target.reset(); await loadJointDashboard();
+    } catch(err) { toast(err.message,'error'); }
+  };
+  document.getElementById('joint-transaction-form').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const result = await api('/api/joint-accounts/transactions',{method:'POST',body:JSON.stringify({
+        accountNumber:document.getElementById('joint-tx-account').value,
+        type:document.getElementById('joint-tx-type').value,
+        recipientAccount:document.getElementById('joint-tx-recipient').value.trim(),
+        amount:Number(document.getElementById('joint-tx-amount').value),
+        description:document.getElementById('joint-tx-description').value.trim()
+      })});
+      toast(result.message); e.target.reset(); document.getElementById('joint-recipient-wrap').classList.add('hidden'); await loadJointDashboard(); await loadAllData();
+    } catch(err) { toast(err.message,'error'); }
+  };
+  document.getElementById('joint-invitations').onclick = async e => {
+    const b=e.target.closest('[data-invite-action]'); if(!b)return;
+    try { const r=await api('/api/joint-accounts/invitations/respond',{method:'POST',body:JSON.stringify({requestId:Number(b.dataset.requestId),decision:b.dataset.inviteAction})}); toast(r.message); await loadJointDashboard(); await loadAllData(); }
+    catch(err){toast(err.message,'error');}
+  };
+  document.getElementById('joint-account-list').onclick = async e => {
+    const invite=e.target.closest('[data-invite-holder]');
+    if(invite){const email=window.prompt('Enter the registered SmartBank email of the replacement holder:');if(!email)return;try{const r=await api('/api/joint-accounts/invitations',{method:'POST',body:JSON.stringify({accountNumber:invite.dataset.inviteHolder,inviteeEmail:email.trim()})});toast(r.message);await loadJointDashboard();}catch(err){toast(err.message,'error');}return;}
+    const remove=e.target.closest('[data-remove-holder]');
+    if(remove){if(!window.confirm("Remove this holder access to the joint account?"))return;try{const r=await api('/api/joint-accounts/holders/remove',{method:'POST',body:JSON.stringify({accountNumber:remove.dataset.accountNumber,holderUserId:Number(remove.dataset.removeHolder)})});toast(r.message);await loadJointDashboard();await loadAllData();}catch(err){toast(err.message,'error');}}
+  };
+  document.getElementById('joint-approvals').onclick = async e => {
+    const b=e.target.closest('[data-tx-decision]'); if(!b)return;
+    try { const r=await api('/api/joint-accounts/transactions/decision',{method:'POST',body:JSON.stringify({requestId:b.dataset.requestId,decision:b.dataset.txDecision,comments:''})}); toast(r.message); await loadJointDashboard(); await loadAllData(); }
+    catch(err){toast(err.message,'error');}
+  };
   document.getElementById('mobile-menu-btn').onclick = () => {
     document.getElementById('sidebar').classList.toggle('open');
   };
