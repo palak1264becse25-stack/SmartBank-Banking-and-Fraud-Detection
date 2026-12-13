@@ -76,6 +76,19 @@ public class FraudDetection {
         return Optional.of(alert);
     }
 
+    /** Seeds historical transactions into the monitor (e.g., on server startup from MySQL) without generating duplicate alerts. */
+    public synchronized void preloadHistory(Collection<Transaction> transactions) {
+        if (transactions == null || transactions.isEmpty()) return;
+        List<Transaction> sorted = new ArrayList<>(transactions);
+        sorted.sort(Comparator.comparing(Transaction::getTimestamp));
+        for (Transaction tx : sorted) {
+            if (!analysedTransactions.containsKey(tx.getTransactionId())) {
+                monitor.record(tx);
+                analysedTransactions.put(tx.getTransactionId(), tx);
+            }
+        }
+    }
+
     /** Checks several transactions in time order and returns the alerts that were raised. */
     public List<FraudAlert> analyzeAll(Collection<Transaction> transactions) {
         List<Transaction> sorted = new ArrayList<>(transactions);

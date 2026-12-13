@@ -29,13 +29,15 @@ public class DatabaseConnection {
     private static String url = DEFAULT_URL;
     private static String user = DEFAULT_USER;
     private static String password = DEFAULT_PASSWORD;
+    private static volatile boolean initialized = false;
 
     static {
         loadProperties();
     }
 
     /**
-     * Loads database credentials from 'db.properties' if present in the working directory.
+     * Loads database credentials from 'db.properties' if present in the working directory,
+     * classpath, or src/main/resources.
      */
     private static void loadProperties() {
         File propFile = new File("db.properties");
@@ -48,6 +50,10 @@ public class DatabaseConnection {
                 }
             } catch (IOException e) {
                 System.err.println("[WARN] Could not read bundled db.properties.");
+            }
+            File fallbackFile = new File("src/main/resources/db.properties");
+            if (fallbackFile.exists()) {
+                propFile = fallbackFile;
             }
         }
         if (propFile.exists()) {
@@ -96,17 +102,37 @@ public class DatabaseConnection {
         }
 
         Connection conn = DriverManager.getConnection(url, user, password);
-        initializeDatabase(conn);
+        if (!initialized) {
+            synchronized (DatabaseConnection.class) {
+                if (!initialized) {
+                    initializeDatabase(conn);
+                    initialized = true;
+                }
+            }
+        }
         return conn;
     }
 
     /**
-     * Automatically creates 'accounts' and 'transactions' tables if they don't exist,
-     * and seeds initial sample accounts for testing.
+     * Automatically creates core banking, authentication, goals, beneficiaries, and fraud tables
+     * if they don't exist, and seeds initial sample accounts for testing.
      *
      * @param conn active database connection
      */
     public static void initializeDatabase(Connection conn) {
+        String createUsersTableSQL = "CREATE TABLE IF NOT EXISTS users ("
+                + "user_id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "full_name VARCHAR(100) NOT NULL, "
+                + "email VARCHAR(120) NOT NULL UNIQUE, "
+                + "phone VARCHAR(20) NOT NULL, "
+                + "username VARCHAR(50) NOT NULL UNIQUE, "
+                + "password_hash VARCHAR(255) NOT NULL, "
+                + "salt VARCHAR(255) NOT NULL, "
+                + "primary_account_number VARCHAR(20) NOT NULL, "
+                + "role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER', "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+                + ");";
+
         String createAccountsTableSQL = "CREATE TABLE IF NOT EXISTS accounts ("
                 + "account_number VARCHAR(20) PRIMARY KEY, "
                 + "account_holder_name VARCHAR(100) NOT NULL, "
@@ -130,9 +156,60 @@ public class DatabaseConnection {
                 + "FOREIGN KEY (account_number) REFERENCES accounts(account_number) ON DELETE CASCADE"
                 + ");";
 
+        String createBeneficiariesTableSQL = "CREATE TABLE IF NOT EXISTS beneficiaries ("
+                + "beneficiary_id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "user_id INT NOT NULL, "
+                + "nickname VARCHAR(80) NOT NULL, "
+                + "account_number VARCHAR(20) NOT NULL, "
+                + "bank_name VARCHAR(80) NOT NULL DEFAULT 'SmartBank', "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                + "UNIQUE KEY uq_user_beneficiary (user_id, account_number), "
+                + "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE"
+                + ");";
+
+        String createGoalsTableSQL = "CREATE TABLE IF NOT EXISTS savings_goals ("
+                + "goal_id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "user_id INT NOT NULL, "
+                + "account_number VARCHAR(20) NOT NULL, "
+                + "title VARCHAR(100) NOT NULL, "
+                + "target_amount DECIMAL(15, 2) NOT NULL, "
+                + "current_amount DECIMAL(15, 2) NOT NULL DEFAULT 0.00, "
+                + "status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                + "FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE, "
+                + "FOREIGN KEY (account_number) REFERENCES accounts(account_number) ON DELETE CASCADE"
+                + ");";
+
+        String createFraudAlertsTableSQL = "CREATE TABLE IF NOT EXISTS fraud_alerts ("
+                + "alert_id VARCHAR(30) PRIMARY KEY, "
+                + "transaction_id VARCHAR(60) NOT NULL UNIQUE, "
+                + "account_number VARCHAR(20) NOT NULL, "
+                + "amount DECIMAL(15, 2) NOT NULL, "
+                + "transaction_time TIMESTAMP NOT NULL, "
+                + "reasons TEXT NOT NULL, "
+                + "risk_score INT NOT NULL, "
+                + "status VARCHAR(30) NOT NULL DEFAULT 'FLAGGED', "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+                + ");";
+
+        String createFraudHistoryTableSQL = "CREATE TABLE IF NOT EXISTS fraud_alert_history ("
+                + "history_id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "alert_id VARCHAR(30) NOT NULL, "
+                + "status VARCHAR(30) NOT NULL, "
+                + "changed_at TIMESTAMP NOT NULL, "
+                + "changed_by VARCHAR(100) NOT NULL, "
+                + "note VARCHAR(255) NULL, "
+                + "FOREIGN KEY (alert_id) REFERENCES fraud_alerts(alert_id) ON DELETE CASCADE"
+                + ");";
+
         try (Statement stmt = conn.createStatement()) {
+            stmt.execute(createUsersTableSQL);
             stmt.execute(createAccountsTableSQL);
             stmt.execute(createTransactionsTableSQL);
+            stmt.execute(createBeneficiariesTableSQL);
+            stmt.execute(createGoalsTableSQL);
+            stmt.execute(createFraudAlertsTableSQL);
+            stmt.execute(createFraudHistoryTableSQL);
             ensureColumn(conn, "accounts", "user_id", "INT NULL");
             ensureColumn(conn, "accounts", "interest_rate", "DECIMAL(5, 2) NOT NULL DEFAULT 0.00");
 
@@ -143,8 +220,7 @@ public class DatabaseConnection {
                 }
             }
         } catch (SQLException e) {
-            // Log but don't prevent existing schema usage if tables already present or syntax differs
-            // (e.g. SQLite vs MySQL foreign key subtleties)
+            System.err.println("[WARN] Database initialization notice: " + e.getMessage());
         }
     }
 

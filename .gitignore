@@ -6,3 +6,9 @@ target/
 .env.*
 !.env.example
 src/main/resources/db.properties
+
+# Local database backups
+backups/
+
+# Compiled build output
+out/

@@ -3,13 +3,20 @@ import java.time.LocalDateTime;
 import java.util.Scanner;
 import com.smartbank.fraud.FraudAlertDashboard;
 import com.smartbank.fraud.FraudDetection;
+import com.smartbank.fraud.FraudRules;
+import com.smartbank.fraud.JdbcAlertRepository;
 import com.smartbank.fraud.Transaction;
+import com.smartbank.fraud.TransactionMonitor;
 
 /** Unified customer workspace: authenticated user + MySQL banking operations. */
 public class UserDashboard {
     private final UserAuthentication auth;
     private final Scanner scanner;
-    private final FraudDetection fraudDetection = new FraudDetection();
+    private final FraudDetection fraudDetection = new FraudDetection(
+            new FraudRules(),
+            new TransactionMonitor(),
+            new JdbcAlertRepository(DatabaseConnection::getConnection)
+    );
 
     public UserDashboard(UserAuthentication auth, Scanner scanner) {
         this.auth = auth;

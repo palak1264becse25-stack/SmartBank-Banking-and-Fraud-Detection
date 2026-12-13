@@ -102,6 +102,19 @@ public class FraudAlert {
         history.add(new StatusChange(Status.FLAGGED, createdAt, "System", "Raised automatically by fraud rules"));
     }
 
+    /** Rehydrates a persisted alert and its status history from storage. */
+    public static FraudAlert rehydrate(String alertId, String transactionId, String accountNumber, BigDecimal amount,
+                                       LocalDateTime transactionTime, List<String> reasons, int riskScore,
+                                       LocalDateTime createdAt, Status status, List<StatusChange> savedHistory) {
+        FraudAlert alert = new FraudAlert(alertId, transactionId, accountNumber, amount, transactionTime, reasons, riskScore, createdAt);
+        alert.status = Objects.requireNonNull(status, "status");
+        if (savedHistory != null && !savedHistory.isEmpty()) {
+            alert.history.clear();
+            alert.history.addAll(savedHistory);
+        }
+        return alert;
+    }
+
     /** Builds an alert from the rules a transaction broke. Risk points are added up into the risk score. */
     static FraudAlert fromViolations(String alertId, Transaction tx, List<FraudRules.Violation> violations,
                                      LocalDateTime createdAt) {

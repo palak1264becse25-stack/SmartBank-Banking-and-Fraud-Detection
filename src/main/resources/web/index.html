@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBank — Digital Banking &amp; Fraud Shield</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH VIEW -->
+  <div id="auth-screen" class="auth-shell">
+    <div class="auth-hero">
+      <div class="brand-badge">
+        <span class="brand-logo">SB</span>
+        <div>
+          <div class="brand-title">SmartBank</div>
+          <div class="brand-sub">Core Banking &amp; Fraud Intelligence</div>
+        </div>
+      </div>
+      <h1>Modern banking powered by ACID transactions &amp; real-time fraud protection.</h1>
+      <p class="auth-hero-copy">
+        Manage multi-currency savings &amp; checking accounts, execute instant transfers, build automated savings pots, and monitor suspicious patterns live against MySQL.
+      </p>
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-icon">⚡</div>
+          <div>
+            <strong>ACID Atomic Transfers</strong>
+            <span>Row-locked MySQL debits &amp; credits with full audit trail.</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🛡️</div>
+          <div>
+            <strong>5-Rule Fraud Engine</strong>
+            <span>Detects high-value, burst frequency, repeated amounts &amp; anomalies.</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🎯</div>
+          <div>
+            <strong>Savings Pots &amp; Analytics</strong>
+            <span>Live 7-day cashflow insights, CSV statements &amp; saved payees.</span>
+          </div>
+        </div>
+      </div>
+      <div id="auth-db-pill" class="db-pill">Checking MySQL connection...</div>
+    </div>
+
+    <div class="auth-card-wrap">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" type="button">Sign In</button>
+          <button id="tab-register" class="auth-tab" type="button">Create Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form">
+          <div class="form-group">
+            <label for="login-id">Username or Email</label>
+            <input id="login-id" type="text" placeholder="e.g. alice_demo or alice@smartbank.io" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label for="login-pass">Password</label>
+            <input id="login-pass" type="password" placeholder="Enter your password" required autocomplete="current-password" />
+          </div>
+          <div id="login-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Sign In to SmartBank</button>
+
+          <div class="divider"><span>or explore instantly</span></div>
+          <button id="demo-login-btn" type="button" class="btn btn-outline btn-full">
+            ✨ Sign in with Demo Account (Alice Smith)
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="auth-form hidden">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reg-name">Full Name</label>
+              <input id="reg-name" type="text" placeholder="Priya Sharma" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-phone">Phone (10 digits)</label>
+              <input id="reg-phone" type="tel" placeholder="9876543210" maxlength="10" required />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reg-email">Email Address</label>
+              <input id="reg-email" type="email" placeholder="priya@example.com" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-username">Username</label>
+              <input id="reg-username" type="text" placeholder="priya_s" required />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="reg-pass">Password</label>
+              <input id="reg-pass" type="password" placeholder="Min 8 chars, A-z, 0-9, !" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-confirm">Confirm Password</label>
+              <input id="reg-confirm" type="password" placeholder="Re-enter password" required />
+            </div>
+          </div>
+          <div class="password-rules" id="password-rules">
+            <span data-rule="len">8+ chars</span>
+            <span data-rule="upper">Uppercase</span>
+            <span data-rule="lower">Lowercase</span>
+            <span data-rule="digit">Digit</span>
+            <span data-rule="special">Special</span>
+          </div>
+          <div id="register-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Open SmartBank Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-badge compact">
+          <span class="brand-logo">SB</span>
+          <div>
+            <div class="brand-title">SmartBank</div>
+            <div class="brand-sub">Digital Core v2.0</div>
+          </div>
+        </div>
+
+        <nav class="nav-menu" id="nav-menu">
+          <button class="nav-item active" data-view="overview" type="button">
+            <span class="nav-icon">◫</span> Overview
+          </button>
+          <button class="nav-item" data-view="accounts" type="button">
+            <span class="nav-icon">⇄</span> Accounts &amp; Payments
+          </button>
+          <button class="nav-item" data-view="transactions" type="button">
+            <span class="nav-icon">☰</span> Transactions
+          </button>
+          <button class="nav-item" data-view="goals" type="button">
+            <span class="nav-icon">◎</span> Goals &amp; Payees
+          </button>
+          <button class="nav-item" data-view="fraud" type="button">
+            <span class="nav-icon">🛡️</span> Fraud Shield
+            <span id="nav-fraud-badge" class="nav-badge hidden">0</span>
+          </button>
+          <button class="nav-item" data-view="settings" type="button">
+            <span class="nav-icon">⚙</span> Profile &amp; Security
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div id="sidebar-avatar" class="avatar">A</div>
+          <div class="user-chip-meta">
+            <div id="sidebar-name" class="user-chip-name">User</div>
+            <div id="sidebar-role" class="user-chip-role">CUSTOMER</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-full" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" type="button" aria-label="Menu">☰</button>
+          <div>
+            <h2 id="page-title">Overview</h2>
+            <p id="page-subtitle" class="muted">Real-time balances, cashflow &amp; fraud protection</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div id="health-indicator" class="health-pill">● MySQL Connected</div>
+          <button id="refresh-all-btn" class="btn btn-outline btn-sm" type="button">↻ Refresh</button>
+          <button id="quick-transfer-btn" class="btn btn-primary btn-sm" type="button">+ New Transfer</button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <!-- OVERVIEW VIEW -->
+        <section id="view-overview" class="view active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Balance</div>
+              <div id="kpi-balance" class="kpi-value mono">₹0.00</div>
+              <div id="kpi-accounts-sub" class="kpi-sub">Across 1 account</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Credited</div>
+              <div id="kpi-credited" class="kpi-value mono positive">₹0.00</div>
+              <div class="kpi-sub">All deposits &amp; incoming transfers</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Debited</div>
+              <div id="kpi-debited" class="kpi-value mono negative">₹0.00</div>
+              <div class="kpi-sub">Withdrawals, transfers &amp; goals</div>
+            </div>
+            <div class="kpi-card clickable" id="kpi-fraud-card">
+              <div class="kpi-label">Open Fraud Alerts</div>
+              <div id="kpi-alerts" class="kpi-value mono">0</div>
+              <div id="kpi-alerts-sub" class="kpi-sub">All transactions clear</div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div class="stack-col">
+              <!-- Active Account Card -->
+              <div class="card bank-card-panel">
+                <div class="card-header">
+                  <div>
+                    <span class="eyebrow">Active Account</span>
+                    <select id="overview-account-select" class="select-inline"></select>
+                  </div>
+                  <button id="toggle-mask-btn" class="btn btn-ghost btn-xs" type="button">Show Number</button>
+                </div>
+                <div class="virtual-card">
+                  <div class="vc-top">
+                    <span id="vc-type" class="vc-badge">Savings</span>
+                    <span id="vc-status" class="status-pill active">ACTIVE</span>
+                  </div>
+                  <div class="vc-balance mono" id="vc-balance">₹0.00</div>
+                  <div class="vc-bottom">
+                    <div>
+                      <div class="vc-label">ACCOUNT NUMBER</div>
+                      <div id="vc-number" class="vc-number mono">XXXXXXXX0000</div>
+                    </div>
+                    <div>
+                      <div class="vc-label">INTEREST</div>
+                      <div id="vc-rate" class="vc-rate mono">3.50% p.a.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 7-Day Cashflow Chart -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>7-Day Cashflow</h3>
+                    <p class="muted small">Daily credits vs. debits</p>
+                  </div>
+                  <div class="chart-legend">
+                    <span><i class="dot credit"></i>Credits</span>
+                    <span><i class="dot debit"></i>Debits</span>
+                  </div>
+                </div>
+                <div id="cashflow-chart" class="chart-box"></div>
+              </div>
+            </div>
+
+            <!-- Quick Banking Actions -->
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Quick Money Action</h3>
+                  <div class="segmented" id="quick-op-tabs">
+                    <button class="seg-btn active" data-op="deposit" type="button">Deposit</button>
+                    <button class="seg-btn" data-op="withdraw" type="button">Withdraw</button>
+                    <button class="seg-btn" data-op="transfer" type="button">Transfer</button>
+                  </div>
+                </div>
+
+                <form id="quick-op-form" class="stack-form">
+                  <div class="form-group">
+                    <label for="quick-account">Account</label>
+                    <select id="quick-account" required></select>
+                  </div>
+                  <div class="form-group hidden" id="quick-recipient-group">
+                    <label for="quick-recipient">Recipient Account Number</label>
+                    <div class="input-with-btn">
+                      <input id="quick-recipient" type="text" placeholder="e.g. 1001 or 194478088509" />
+                      <button id="quick-lookup-btn" class="btn btn-outline btn-xs" type="button">Verify</button>
+                    </div>
+                    <div id="quick-lookup-result" class="lookup-hint hidden"></div>
+                  </div>
+                  <div class="form-group">
+                    <label for="quick-amount">Amount (₹)</label>
+                    <input id="quick-amount" type="number" step="0.01" min="1" placeholder="e.g. 2500" required />
+                    <div class="amount-chips">
+                      <button type="button" class="chip" data-amt="500">+₹500</button>
+                      <button type="button" class="chip" data-amt="2000">+₹2,000</button>
+                      <button type="button" class="chip" data-amt="10000">+₹10,000</button>
+                      <button type="button" class="chip" data-amt="60000">₹60,000 (Alert Test)</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="quick-note">Description (optional)</label>
+                    <input id="quick-note" type="text" placeholder="e.g. Monthly savings, rent, invoice" />
+                  </div>
+                  <button id="quick-submit-btn" type="submit" class="btn btn-primary btn-full">Confirm Deposit</button>
+                </form>
+              </div>
+
+              <!-- Recent Activity -->
+              <div class="card">
+                <div class="card-header">
+                  <h3>Recent Activity</h3>
+                  <button class="btn btn-ghost btn-xs" id="view-all-tx-btn" type="button">View all →</button>
+                </div>
+                <div id="recent-tx-list" class="recent-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACCOUNTS & PAYMENTS VIEW -->
+        <section id="view-accounts" class="view hidden">
+          <div class="section-bar">
+            <div>
+              <h3>Your Bank Accounts</h3>
+              <p class="muted small">Open Savings, Checking, or Fixed Deposit accounts or freeze/unfreeze cards instantly.</p>
+            </div>
+            <button id="open-account-modal-btn" class="btn btn-primary" type="button">+ Open New Account</button>
+          </div>
+          <div id="accounts-grid" class="accounts-grid"></div>
+
+          <div class="card mt-20">
+            <div class="card-header">
+              <div>
+                <h3>ACID Funds Transfer</h3>
+                <p class="muted small">Both debit and credit execute atomically in a single MySQL transaction.</p>
+              </div>
+            </div>
+            <form id="full-transfer-form" class="transfer-grid">
+              <div class="form-group">
+                <label for="trf-from">From Account</label>
+                <select id="trf-from" required></select>
+              </div>
+              <div class="form-group">
+                <label for="trf-to">Recipient Account Number</label>
+                <div class="input-with-btn">
+                  <input id="trf-to" type="text" placeholder="Enter account number (e.g. 1001)" required />
+                  <button id="trf-lookup-btn" class="btn btn-outline btn-xs" type="button">Verify</button>
+                </div>
+                <div id="trf-lookup-result" class="lookup-hint hidden"></div>
+              </div>
+              <div class="form-group">
+                <label for="trf-amount">Amount (₹)</label>
+                <input id="trf-amount" type="number" step="0.01" min="1" placeholder="0.00" required />
+              </div>
+              <div class="form-group">
+                <label for="trf-note">Reference / Note</label>
+                <input id="trf-note" type="text" placeholder="Payment description" />
+              </div>
+              <div class="form-group span-full">
+                <label>Quick Select Saved Beneficiary</label>
+                <div id="trf-beneficiary-chips" class="chip-row"></div>
+              </div>
+              <div class="span-full">
+                <button type="submit" class="btn btn-primary">Send Instant Transfer</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS VIEW -->
+        <section id="view-transactions" class="view hidden">
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Transaction Statement &amp; Audit Ledger</h3>
+                <p class="muted small">Filter live MySQL records or export your statement as CSV.</p>
+              </div>
+              <button id="export-csv-btn" class="btn btn-outline btn-sm" type="button">⬇ Export CSV</button>
+            </div>
+            <div class="filter-bar">
+              <input id="tx-search" type="search" placeholder="Search ID, description, or counterparty..." />
+              <select id="tx-account-filter">
+                <option value="ALL">All Accounts</option>
+              </select>
+              <select id="tx-type-filter">
+                <option value="ALL">All Types</option>
+                <option value="DEPOSIT">Deposit</option>
+                <option value="WITHDRAWAL">Withdrawal</option>
+                <option value="TRANSFER_DEBIT">Transfer Out</option>
+                <option value="TRANSFER_CREDIT">Transfer In</option>
+                <option value="GOAL_CONTRIBUTION">Goal Contribution</option>
+                <option value="GOAL_WITHDRAWAL">Goal Withdrawal</option>
+              </select>
+              <select id="tx-status-filter">
+                <option value="ALL">All Statuses</option>
+                <option value="SUCCESS">Success</option>
+                <option value="FAILED">Failed</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Transaction ID</th>
+                    <th>Account</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Date &amp; Time</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- GOALS & PAYEES VIEW -->
+        <section id="view-goals" class="view hidden">
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Savings Goals &amp; Pots</h3>
+                  <p class="muted small">Ring-fence funds for targets with atomic contributions.</p>
+                </div>
+                <button id="new-goal-btn" class="btn btn-primary btn-sm" type="button">+ New Goal</button>
+              </div>
+              <div id="goals-list" class="goals-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Saved Beneficiaries</h3>
+                  <p class="muted small">Verified recipients for one-click transfers.</p>
+                </div>
+                <button id="new-payee-btn" class="btn btn-outline btn-sm" type="button">+ Add Payee</button>
+              </div>
+              <div id="beneficiaries-list" class="beneficiaries-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FRAUD SHIELD VIEW -->
+        <section id="view-fraud" class="view hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Monitored Transactions</div>
+              <div id="fr-monitored" class="kpi-value mono">0</div>
+              <div class="kpi-sub">Loaded into pattern engine</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Flagged (Open)</div>
+              <div id="fr-flagged" class="kpi-value mono negative">0</div>
+              <div class="kpi-sub">Requires analyst review</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Reviewed / Confirmed</div>
+              <div id="fr-closed" class="kpi-value mono">0 / 0</div>
+              <div class="kpi-sub">Persisted in MySQL audit trail</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Amount Under Alert</div>
+              <div id="fr-amount" class="kpi-value mono">₹0.00</div>
+              <div class="kpi-sub">Total flagged volume</div>
+            </div>
+          </div>
+
+          <div class="card mt-20">
+            <div class="card-header wrap">
+              <div>
+                <h3>Persistent Fraud Alert Queue</h3>
+                <p class="muted small">Review flagged activity, inspect rule triggers, or freeze compromised accounts.</p>
+              </div>
+              <div class="segmented" id="fraud-filter-tabs">
+                <button class="seg-btn active" data-fstatus="ALL" type="button">All</button>
+                <button class="seg-btn" data-fstatus="FLAGGED" type="button">Flagged</button>
+                <button class="seg-btn" data-fstatus="REVIEWED" type="button">Reviewed</button>
+                <button class="seg-btn" data-fstatus="CONFIRMED_FRAUD" type="button">Confirmed Fraud</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Alert ID</th>
+                    <th>Transaction</th>
+                    <th>Account</th>
+                    <th>Amount</th>
+                    <th>Risk</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fraud-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="two-col-grid mt-20">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Live Fraud Simulator</h3>
+                  <p class="muted small">Test velocity, repeated amounts, or high-value rules without moving real money.</p>
+                </div>
+              </div>
+              <form id="fraud-sim-form" class="stack-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sim-account">Account Number</label>
+                    <input id="sim-account" type="text" placeholder="e.g. 1001" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sim-type">Type</label>
+                    <select id="sim-type">
+                      <option value="DEPOSIT">Deposit</option>
+                      <option value="WITHDRAWAL">Withdrawal</option>
+                      <option value="TRANSFER">Transfer</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="sim-amount">Amount (₹)</label>
+                    <input id="sim-amount" type="number" min="1" step="0.01" value="60000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="sim-repeat">Repeat Count (1–15)</label>
+                    <input id="sim-repeat" type="number" min="1" max="15" value="1" required />
+                  </div>
+                </div>
+                <div class="form-group hidden" id="sim-target-group">
+                  <label for="sim-target">Target Account</label>
+                  <input id="sim-target" type="text" placeholder="e.g. 1002" />
+                </div>
+                <button type="submit" class="btn btn-primary">Run Fraud Rule Check</button>
+              </form>
+              <div id="sim-results" class="sim-results hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Active Fraud Rules &amp; Thresholds</h3>
+                  <p class="muted small">Tune engine sensitivity in real time.</p>
+                </div>
+              </div>
+              <form id="fraud-rules-form" class="stack-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="rule-high-val">High-Value Limit (₹)</label>
+                    <input id="rule-high-val" type="number" min="100" step="100" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="rule-unusual-mult">Unusual Multiplier (x avg)</label>
+                    <input id="rule-unusual-mult" type="number" min="1.5" step="0.5" required />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="rule-max-tx">Max Tx in Window</label>
+                    <input id="rule-max-tx" type="number" min="1" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="rule-freq-min">Frequency Window (min)</label>
+                    <input id="rule-freq-min" type="number" min="1" required />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="rule-max-repeat">Max Repeated Amount</label>
+                    <input id="rule-max-repeat" type="number" min="1" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="rule-max-trf">Max Transfers / Hour</label>
+                    <input id="rule-max-trf" type="number" min="1" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-outline">Save Rule Thresholds</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section id="view-settings" class="view hidden">
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Customer Profile</h3>
+              </div>
+              <form id="profile-form" class="stack-form">
+                <div class="form-group">
+                  <label for="prof-name">Full Name</label>
+                  <input id="prof-name" type="text" required />
+                </div>
+                <div class="form-group">
+                  <label for="prof-email">Email Address</label>
+                  <input id="prof-email" type="email" required />
+                </div>
+                <div class="form-group">
+                  <label for="prof-phone">Phone Number</label>
+                  <input id="prof-phone" type="tel" maxlength="10" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Change Password</h3>
+              </div>
+              <form id="password-form" class="stack-form">
+                <div class="form-group">
+                  <label for="pwd-current">Current Password</label>
+                  <input id="pwd-current" type="password" required />
+                </div>
+                <div class="form-group">
+                  <label for="pwd-new">New Password</label>
+                  <input id="pwd-new" type="password" required />
+                </div>
+                <div class="form-group">
+                  <label for="pwd-confirm">Confirm New Password</label>
+                  <input id="pwd-confirm" type="password" required />
+                </div>
+                <button type="submit" class="btn btn-outline">Update Password</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

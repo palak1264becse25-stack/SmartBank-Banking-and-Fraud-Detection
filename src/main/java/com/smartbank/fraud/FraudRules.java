@@ -225,6 +225,38 @@ public class FraudRules {
         return highValueLimit;
     }
 
+    public int getMaxTransactionsInWindow() {
+        return maxTransactionsInWindow;
+    }
+
+    public Duration getFrequencyWindow() {
+        return frequencyWindow;
+    }
+
+    public int getMaxSameAmountInWindow() {
+        return maxSameAmountInWindow;
+    }
+
+    public Duration getRepeatWindow() {
+        return repeatWindow;
+    }
+
+    public int getMaxTransfersInWindow() {
+        return maxTransfersInWindow;
+    }
+
+    public Duration getTransferWindow() {
+        return transferWindow;
+    }
+
+    public double getUnusualAmountMultiplier() {
+        return unusualAmountMultiplier;
+    }
+
+    public int getMinHistoryForPatternCheck() {
+        return minHistoryForPatternCheck;
+    }
+
     /** A readable list of the active rules, used by the dashboard. */
     public List<String> describe() {
         List<String> lines = new ArrayList<>();

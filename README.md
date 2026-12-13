@@ -17,32 +17,25 @@ This project combines the three uploaded team modules (authentication, MySQL ban
 The unified database is named `bank_db`. The reconstructed DAO's original `createAccount(int, String, BigDecimal, BigDecimal)` API now writes to this shared `accounts` table, alongside the submitted banking-operations module.
 
 ## Run
-From the project root:
 
-```bash
-mvn clean compile
-mvn exec:java
-```
+### Option 1: Web Portal & REST API (Frontend + Backend)
+Run `./run-web.sh` (or run `SmartBankWebServer.java` in IntelliJ IDEA, or `mvn clean compile exec:java`), then open:
+- **http://localhost:8080**
 
-In IntelliJ, open the folder containing `pom.xml` as a Maven project, reload Maven, wait for dependencies to finish downloading, and run `Main.java`.
+### Option 2: Console CLI
+Run `Main.java` in IntelliJ IDEA (option 4 inside `Main` also launches the Web Portal).
 
-## Integrated flow
-- `Main.java`: registration, login, MySQL connection test.
-- `UserDashboard.java`: authenticated customer menu.
-- Banking operations: deposit, withdrawal, transfer, balance inquiry, and transaction history.
-- Fraud detection: successful deposits, withdrawals, and transfers are passed to the fraud rules engine during the current application session.
-- Original account layer: `models.user`, `models.Account`, and `dao.AccountDAO` are included. `AccountDAO` provides account creation, existence checks, balance retrieval, balance updates, and account lookup.
-
-## Important limitations to understand before evaluation
-- The submitted authentication module stores credentials and login sessions in memory. A newly registered customer's bank account is created in MySQL, but the login credential itself is not persisted; registered logins are lost when the application exits.
-- Fraud alerts and transaction-monitoring state are currently in memory. The fraud review dashboard includes the supplied demo workflow; it is not a persistent fraud-case management system.
-- The banking-operations module and reconstructed account DAO share the `bank_db.accounts` table. Avoid using `AccountDAO.updateBalance` for normal money movement; use deposit, withdrawal, and transfer operations so transaction records are written.
-- MySQL credentials are environment-specific. Database connectivity and live transactions must be tested on the local machine after configuration.
+## Integrated & Upgraded Features
+- **Web Frontend (`src/main/resources/web/`)**: Responsive single-page banking portal (Auth, Overview + 7-day SVG cashflow chart, Multi-Account & Freeze controls, ACID Transfers with live recipient lookup, Searchable Ledger & CSV Statement export, Savings Goals / Pots, Saved Beneficiaries, Fraud Shield queue + Rule Tuner + Live Simulator, Profile & Password settings).
+- **Persistent MySQL Auth (`UserAuthentication.java`)**: Registration, login, profile updates, and password changes are persisted in MySQL `users`.
+- **Persistent Fraud Detection (`JdbcAlertRepository.java`)**: Alerts and review audit history persist in `fraud_alerts` and `fraud_alert_history`, and recent transactions are preloaded into `TransactionMonitor` on startup.
+- **Built-in HTTP REST Server (`SmartBankWebServer.java` + `BankingService.java`)**: Zero external web framework dependencies (uses Java 25 `jdk.httpserver`).
 
 ## Project structure
-- `src/main/java/` – application, authentication, and banking operations
-- `src/main/java/models/` – reconstructed `user` and `Account` domain models
-- `src/main/java/dao/` – reconstructed JDBC `AccountDAO`
-- `src/main/java/com/smartbank/fraud/` – fraud detection module
+- `src/main/java/` – application, authentication, banking operations, `BankingService`, `SmartBankWebServer`, `JsonUtil`
+- `src/main/java/models/` – `user` and `Account` domain models
+- `src/main/java/dao/` – JDBC `AccountDAO`
+- `src/main/java/com/smartbank/fraud/` – fraud detection module & `JdbcAlertRepository`
+- `src/main/resources/web/` – HTML/CSS/JS SmartBank frontend
 - `src/main/resources/db.properties` – MySQL configuration
 - `database/schema.sql` – unified database schema and sample accounts
